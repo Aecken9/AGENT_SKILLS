@@ -12,7 +12,8 @@ has() { command -v "$1" >/dev/null 2>&1; }
 
 echo "Agents"
 has claude && ok "claude $(claude --version 2>/dev/null | head -1)" || no "claude CLI: npm i -g @anthropic-ai/claude-code"
-has gemini && ok "gemini $(gemini --version 2>/dev/null | head -1)" || no "gemini CLI: npm i -g @google/gemini-cli"
+has gemini && ok "gemini $(gemini --version 2>/dev/null | head -1)" || opt "gemini CLI: npm i -g @google/gemini-cli   (only needed for dispatch.sh outside T3 Code)"
+has agy && ok "agy (Antigravity) $(agy --version 2>/dev/null | head -1)" || opt "agy: not on PATH (fine if T3 Code manages Antigravity for you)"
 
 echo "Required tools"
 has node && ok "node $(node --version)" || no "node 20+: both CLIs and the guard need it"
@@ -36,6 +37,9 @@ for h in claude:.claude:CLAUDE.md gemini:.gemini:GEMINI.md; do
   grep -q "AGENT_SKILLS:BEGIN" "$HOME/$dir/$ctx" 2>/dev/null && ok "$name: core rules imported" || no "$name: core rules not imported. Run scripts/install.sh"
   grep -q "guard.js" "$HOME/$dir/settings.json" 2>/dev/null && ok "$name: guard hook on" || opt "$name: guard hook off (scripts/install.sh --guard)"
 done
+
+n=$(find "$HOME/.gemini/antigravity-cli/skills" -maxdepth 1 -type l -lname "$ROOT/skills/*" 2>/dev/null | wc -l | tr -d ' ')
+[[ $n == "$total" ]] && ok "antigravity: $n/$total skills linked" || opt "antigravity: $n/$total skills linked (scripts/install.sh --antigravity)"
 
 echo "Roles (config/models.conf)"
 "$ROOT/scripts/dispatch.sh" --roles | sed 's/^/  /'

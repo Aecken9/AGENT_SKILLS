@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Install AGENT_SKILLS for Claude Code and Gemini CLI. Safe to rerun; rerun after
-# editing config/models.conf or adding a skill.
+# Install AGENT_SKILLS for Claude Code, Gemini CLI and Antigravity. Safe to rerun;
+# rerun after editing config/models.conf or adding a skill.
 #
-#   scripts/install.sh [--claude] [--gemini] [--guard] [--dry-run] [--uninstall]
+#   scripts/install.sh [--claude] [--gemini] [--antigravity] [--guard] [--dry-run] [--uninstall]
 #
-# With neither --claude nor --gemini, installs for every CLI it finds.
+# With no agent flag, installs for every agent it finds.
+# Antigravity (Google's agent in T3 Code) gets the skills in ~/.gemini/antigravity-cli/skills;
+# it reads the core rules through each project's AGENTS.md (see setup-project).
 # What it changes (and nothing else):
 #   ~/.claude/skills/<skill>  and  ~/.gemini/skills/<skill>   symlinks to skills/<skill>
 #   ~/.claude/agents/as-*.md  and  ~/.gemini/agents/as-*.md   generated from agents/
@@ -17,19 +19,20 @@ CONF="$ROOT/config/models.conf"
 BEGIN="<!-- AGENT_SKILLS:BEGIN -->"
 END="<!-- AGENT_SKILLS:END -->"
 
-want_claude=0 want_gemini=0 guard=0 dry=0 uninstall=0
+want_claude=0 want_gemini=0 want_agy=0 guard=0 dry=0 uninstall=0
 for a in "$@"; do
   case $a in
-    --claude) want_claude=1 ;; --gemini) want_gemini=1 ;; --guard) guard=1 ;;
+    --claude) want_claude=1 ;; --gemini) want_gemini=1 ;; --antigravity) want_agy=1 ;; --guard) guard=1 ;;
     --dry-run) dry=1 ;; --uninstall) uninstall=1 ;;
     -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "unknown option $a" >&2; exit 2 ;;
   esac
 done
-if [[ $want_claude == 0 && $want_gemini == 0 ]]; then
+if [[ $want_claude == 0 && $want_gemini == 0 && $want_agy == 0 ]]; then
   { command -v claude >/dev/null || [[ -d $HOME/.claude ]]; } && want_claude=1
-  { command -v gemini >/dev/null || [[ -d $HOME/.gemini ]]; } && want_gemini=1
-  [[ $want_claude == 0 && $want_gemini == 0 ]] && { echo "Found neither claude nor gemini. Pass --claude or --gemini." >&2; exit 1; }
+  { command -v gemini >/dev/null || [[ -f $HOME/.gemini/settings.json ]]; } && want_gemini=1
+  { command -v agy >/dev/null || [[ -d $HOME/.gemini/antigravity-cli ]]; } && want_agy=1
+  [[ $want_claude == 0 && $want_gemini == 0 && $want_agy == 0 ]] && { echo "Found no agent. Pass --claude, --gemini or --antigravity." >&2; exit 1; }
 fi
 
 run() { if [[ $dry == 1 ]]; then echo "  would: $*"; else "$@"; fi; }
@@ -168,6 +171,11 @@ do_host() { # host home_dir context_file
 chmod +x "$ROOT"/scripts/*.sh 2>/dev/null || true
 [[ $want_claude == 1 ]] && do_host claude "$HOME/.claude" CLAUDE.md
 [[ $want_gemini == 1 ]] && do_host gemini "$HOME/.gemini" GEMINI.md
+if [[ $want_agy == 1 ]]; then
+  say "antigravity:"
+  if [[ $uninstall == 1 ]]; then unlink_skills "$HOME/.gemini/antigravity-cli/skills"
+  else link_skills "$HOME/.gemini/antigravity-cli/skills"; say "  core rules: loaded through each project's AGENTS.md (run setup-project)"; fi
+fi
 
 if [[ $uninstall == 0 ]]; then
   echo

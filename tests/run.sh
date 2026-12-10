@@ -14,15 +14,17 @@ install_roundtrip() {
   mkdir -p "$h/.claude" "$h/.gemini"
   echo "# keep me" > "$h/.claude/CLAUDE.md"
   echo '{"theme":"dark"}' > "$h/.gemini/settings.json"
-  HOME=$h "$ROOT/scripts/install.sh" --claude --gemini --guard >/dev/null || return 1
-  HOME=$h "$ROOT/scripts/install.sh" --claude --gemini --guard >/dev/null || return 1   # rerun is idempotent
+  HOME=$h "$ROOT/scripts/install.sh" --claude --gemini --antigravity --guard >/dev/null || return 1
+  HOME=$h "$ROOT/scripts/install.sh" --claude --gemini --antigravity --guard >/dev/null || return 1   # rerun is idempotent
   local n; n=$(ls "$ROOT"/skills | wc -l | tr -d ' ')
   [[ $(ls "$h/.claude/skills" | wc -l | tr -d ' ') == "$n" ]] || { echo "claude skills not linked"; return 1; }
   [[ $(ls "$h/.gemini/skills" | wc -l | tr -d ' ') == "$n" ]] || { echo "gemini skills not linked"; return 1; }
+  [[ $(ls "$h/.gemini/antigravity-cli/skills" | wc -l | tr -d ' ') == "$n" ]] || { echo "antigravity skills not linked"; return 1; }
   [[ $(grep -c AGENT_SKILLS:BEGIN "$h/.claude/CLAUDE.md") == 1 ]] || { echo "core block missing or duplicated"; return 1; }
   [[ $(grep -o guard.js "$h/.claude/settings.json" | wc -l | tr -d ' ') == 1 ]] || { echo "guard hook missing or duplicated"; return 1; }
   grep -q '^model: sonnet' "$h/.claude/agents/as-builder.md" || { echo "builder model not set"; return 1; }
-  HOME=$h "$ROOT/scripts/install.sh" --claude --gemini --uninstall >/dev/null || return 1
+  HOME=$h "$ROOT/scripts/install.sh" --claude --gemini --antigravity --uninstall >/dev/null || return 1
+  [[ -z $(ls "$h/.gemini/antigravity-cli/skills") ]] || { echo "antigravity links left behind"; return 1; }
   [[ $(cat "$h/.claude/CLAUDE.md") == "# keep me" ]] || { echo "uninstall changed user content"; return 1; }
   [[ $(node -e 'console.log(JSON.stringify(require(process.argv[1])))' "$h/.gemini/settings.json") == '{"theme":"dark"}' ]] || { echo "uninstall left settings changed"; return 1; }
   [[ -z $(ls "$h/.claude/skills") ]] || { echo "skill links left behind"; return 1; }

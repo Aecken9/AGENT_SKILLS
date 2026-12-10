@@ -17,8 +17,9 @@ Build it yourself: name the data shape, use **tdd** for non-trivial logic, follo
 2. **Explore once.** If the tickets need facts about the code or data, start one or more `fast` explorers first. They write notes to `.agent-work/explore-<area>.md`. Every builder brief points to those notes instead of rediscovering.
 3. **Ready frontier.** From `docs/plans/<slug>/tickets/README.md`, list tickets whose blockers are all done.
 4. **Start builders in parallel**, one per frontier ticket, each with a fresh context:
-   - Worktree: `git worktree add .worktrees/<NN> -b build/<slug>-<NN> build/<slug>`. Make sure `.worktrees/` is in `.gitignore`.
-   - Role: `builder` (native `as-builder`, or `dispatch.sh builder --write --cwd .worktrees/<NN>` when the role is on the other vendor).
+   - In T3 Code: `delegate_task` with `isolation: "worktree"` gives the builder its own checkout from the integration branch's commit (commit before delegating; uncommitted edits stay out). Tell it the branch name to commit on.
+   - Elsewhere: `git worktree add .worktrees/<NN> -b build/<slug>-<NN> build/<slug>`, with `.worktrees/` in `.gitignore`.
+   - Role: `builder`, started the way the core rules say (T3 `delegate_task`, native `as-builder`, or `dispatch.sh builder --write --cwd .worktrees/<NN>`).
    - Brief: the WORKER line, the ticket path, the spec path, the explorer notes, the worktree path and branch, "commit when acceptance passes".
    - At most 4 at once unless the user says otherwise.
 5. **Merge as each finishes.** Read the worker report. If `DONE`, merge its branch into `build/<slug>` (`git merge --no-ff`), run the project checks, mark the ticket done in the board. If the merge conflicts, resolve it yourself when trivial, otherwise start a fresh builder with both branches named. If `BLOCKED`, answer from the spec if you can and restart; otherwise collect the question for the user.

@@ -43,10 +43,12 @@ Each project keeps `docs/STATUS.md`: current goal, stage, decisions, next steps,
 
 ## Subagents and models
 
-Skills ask for roles (orchestrator, builder, fast, reviewer, judge, designer, analyst). `config/models.conf` in AGENT_SKILLS maps each role to a vendor and model.
+Skills ask for roles (orchestrator, builder, fast, reviewer, judge, designer, analyst). `config/models.conf` in AGENT_SKILLS maps each role to a vendor and model. Pick the first way that is available:
 
-- Role on your own vendor: use your native subagent tool with the matching agent (`as-builder`, `as-explorer`, `as-reviewer`, ...).
-- Role on the other vendor: run `scripts/dispatch.sh <role> --brief <file>` from AGENT_SKILLS. It runs the other CLI headless and prints the result.
+1. **Inside T3 Code** (you have a `delegate_task` tool): use it for every role, on either vendor. Set `target` to the role's provider and model (call `orchestrator_capabilities` once per session for the exact ids; `gemini` roles run on T3's Google provider, usually Antigravity). Set `role` (implementation, research, review, design, test), `isolation: "worktree"` for builders that edit code, and `mode: "async"`; a finished child wakes you, then read it with `task_status`. The child gets no history, so `task` must hold the whole brief.
+2. **Role on your own vendor**: your native subagent tool with the matching agent (`as-builder`, `as-explorer`, `as-reviewer`, ...).
+3. **Role on the other vendor**: `scripts/dispatch.sh <role> --brief <file>` from AGENT_SKILLS. It runs the other CLI headless and prints the result.
+
 - Every brief starts with `Read <AGENT_SKILLS>/core/WORKER.md first.` Then the goal, the task, and file paths to read. Pass paths, not pasted content.
 - Run independent subagents in parallel. Only the orchestrating session starts subagents; workers never start their own.
 - No subagent tool available: run the steps in sequence yourself and say the run was sequential.
@@ -55,12 +57,14 @@ Skills ask for roles (orchestrator, builder, fast, reviewer, judge, designer, an
 
 Skills use plain verbs. Map them to your tools:
 
-| Skill says | Claude Code | Gemini CLI |
-|---|---|---|
-| ask the user | `AskUserQuestion` | `ask_user` |
-| start a subagent | `Agent` | the agent's name as a tool, or `@name` |
-| run a shell command | `Bash` | `run_shell_command` |
-| read / edit / write a file | `Read` / `Edit` / `Write` | `read_file` / `replace` / `write_file` |
-| search files | `Grep` / `Glob` | `grep_search` / `glob` |
-| track steps | `TodoWrite` or task tools | `write_todos` |
-| load a skill | `Skill` | `activate_skill` |
+| Skill says | Claude Code | Gemini CLI | Antigravity |
+|---|---|---|---|
+| ask the user | `AskUserQuestion` | `ask_user` | `ask_question` |
+| start a subagent | `Agent` (or T3 `delegate_task`) | the agent's name as a tool, or `@name` | `invoke_subagent` (or T3 `delegate_task`) |
+| run a shell command | `Bash` | `run_shell_command` | `run_command` |
+| read / edit / write a file | `Read` / `Edit` / `Write` | `read_file` / `replace` / `write_file` | `read_file` / `edit_file` / `write_file` |
+| search files | `Grep` / `Glob` | `grep_search` / `glob` | `run_command` with `rg` |
+| track steps | `TodoWrite` or task tools | `write_todos` | your task list |
+| load a skill | `Skill` | `activate_skill` | `read_file` on its `SKILL.md` |
+
+Antigravity's `read_file` returns at most 800 lines per call: if a file ends early, read the rest before acting on it.

@@ -6,7 +6,7 @@ Built for data products: interactive decision dashboards, promo ROI and pricing 
 
 ## Install
 
-Needs Git and Node 20+, plus Claude Code and/or Gemini CLI.
+Needs Git and Node 20+, plus Claude Code, Gemini CLI and/or Antigravity (T3 Code's Google provider).
 
 ```bash
 git clone https://github.com/aecken9/agent_skills.git ~/AGENT_SKILLS
@@ -25,6 +25,16 @@ git clone https://github.com/aecken9/agent_skills.git ~/AGENT_SKILLS
 Then set your exact Gemini model ids in `config/models.conf` (see Models) and run `doctor.sh --live` once to confirm every role answers.
 
 In each project, run `/setup-project` once. Then open `gemini` in that folder once and trust it: Gemini will not run headless in an untrusted folder, and `dispatch.sh` needs that.
+
+### In T3 Code
+
+T3 Code drives the CLIs installed on your machine, so the install above is all it needs. A few T3 specifics:
+
+- **Providers.** Set up Claude and Antigravity on T3's Welcome page (or Settings → Providers). In T3, Google models run on Antigravity. `install.sh` also links the skills into `~/.gemini/antigravity-cli/skills` (`--antigravity`). Antigravity reads the core rules through each project's `AGENTS.md`, which `/setup-project` writes. Gemini CLI is optional: add it as an ACP provider if you want it as well.
+- **Calling skills.** Type `$go` (or pick it from the `/` menu). Any skill works the same way: `$dashboard-design`, `$review-code`.
+- **Subagents.** Inside T3 the orchestrator uses T3's `delegate_task` for every role, so one Claude thread can start Antigravity workers and the reverse. Builders get `isolation: "worktree"`. Use `@model` in a prompt to hint a target.
+- **Model ids.** Copy the exact ids from T3's model picker into `config/models.conf`, then rerun `install.sh`.
+- **Permissions.** Set new threads to **Auto** or **Auto-accept edits** (Settings → Threads), not the default Full access, so the guard and approval prompts still apply.
 
 ### Recommended tools
 

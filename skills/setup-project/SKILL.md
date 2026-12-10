@@ -19,7 +19,7 @@ One round, each with a recommended answer: who the product is for, what decision
 
 | File | Content |
 |---|---|
-| `AGENTS.md` | Stack, commands, conventions, folder map, project-specific rules. Under 80 lines. |
+| `AGENTS.md` | Stack, commands, conventions, folder map, project-specific rules. Under 80 lines. Keep the template's core-rules line, with `<AGENT_SKILLS>` replaced by the real absolute path: agents without the global import (Antigravity) get the core rules through it. |
 | `CLAUDE.md`, `GEMINI.md` | One line each: `@AGENTS.md`, so both agents read the same project rules. If either exists, add the line to it. |
 | `PRODUCT.md` | Users, their decisions, the product's promise, constraints. |
 | `DESIGN.md` | Visual system: colors, type, spacing, chart palette, component library. Fill from existing CSS or Tailwind config; otherwise leave the template defaults and mark them as defaults. |

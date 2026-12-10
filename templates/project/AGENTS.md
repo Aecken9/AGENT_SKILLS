@@ -1,6 +1,8 @@
 # <Project name>
 
-Project rules for every agent (Claude reads this through CLAUDE.md, Gemini through GEMINI.md). AGENT_SKILLS core rules apply on top; this file wins where they conflict.
+Project rules for every agent (Claude reads this through CLAUDE.md, Gemini through GEMINI.md, Antigravity directly).
+
+Core rules: if `<AGENT_SKILLS>/core/AGENTS.md` is not already in your context, read it now and follow it. Skills live in `<AGENT_SKILLS>/skills/`. This file wins where the two conflict.
 
 ## Stack
 - Web: Next.js (App Router), TypeScript, Tailwind, <component library>

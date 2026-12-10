@@ -22,7 +22,7 @@ each with severity P0-P3, location, the failure scenario, and the fix.
 ```
 
 3. Pick the role: `reviewer` (or `judge` to settle a disagreement). Check which vendor it runs on with `<AGENT_SKILLS>/scripts/dispatch.sh --roles`. If it is your own vendor, run it anyway and tell the user the read is same-vendor, so they can move the role in `config/models.conf`.
-4. Run it from the project root:
+4. Inside T3 Code, send the brief with `delegate_task` (role `review`, target the reviewer's provider and model) and read the result with `task_status`. Elsewhere, run it from the project root:
 
 ```bash
 <AGENT_SKILLS>/scripts/dispatch.sh reviewer --brief .agent-work/briefs/second-opinion-<topic>.md --out .agent-work/second-opinion-<topic>.reply.md
