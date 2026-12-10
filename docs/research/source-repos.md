@@ -137,3 +137,50 @@ Take: as the visual output for planning and architecture docs. Needs Node.
 5. **Deterministic checks over prose rules** where possible: guard hook, slop detector, browser finish gate.
 6. **Evaluate and delete**: keep a skill only if it beats a plain prompt.
 7. **Small, model-invoked discipline skills** plus a few user-invoked orchestrators.
+
+## Portability across agents
+
+All eleven use the open `SKILL.md` format (a folder with a `SKILL.md` that has `name` and `description` frontmatter). Claude Code, Gemini CLI, Codex, Cursor and Copilot all load that format. What does not travel:
+
+| Claude-specific piece | What happens on Gemini CLI |
+|---|---|
+| Frontmatter beyond `name` and `description` (`allowed-tools`, `disable-model-invocation`, `argument-hint`, `hooks:`) | Ignored. gstack strips everything else for Gemini. A skill meant to run only when you type it may auto-trigger. |
+| Tool names in skill text (`AskUserQuestion`, `Agent`/`Task`, `Bash`, `Read`, `Edit`) | Gemini names them `ask_user`, `invoke_agent`, `run_shell_command`, `read_file`, `replace`. gstack and pstack ship a glossary that maps the names. |
+| `$CLAUDE_PLUGIN_ROOT`, `$CLAUDE_SKILL_DIR`, `.claude/` paths, `CLAUDE.md` | Not set or not read. Gemini uses `~/.gemini/skills` and `GEMINI.md`. |
+| Hooks (`PreToolUse`, `Stop`, `SubagentStart`) | Gemini CLI has hooks, but with different events and config. gstack rates its safety hooks on Gemini as advisory, not enforced. |
+| Plugins and marketplaces (`/plugin install`) | Claude only. Gemini uses extensions (`gemini-extension.json`) or `gemini skills install`. |
+
+| Repo | Portability | Notes |
+|---|---|---|
+| mattpocock/skills | High | Plain prose. Says "sub-agent", not a tool name. Official Gemini install command. |
+| Emil Kowalski | High | Pure knowledge, no tools or hooks. |
+| Ponytail | High | Core rules are prose. Ships a Gemini extension. Hooks (always-on mode, subagent injection) are per host. |
+| Archify | High | Skill plus a Node CLI. Works anywhere with a shell. |
+| Playwright CLI | High | A CLI. Any agent with a shell. |
+| Graphify | High | Python CLI. Gemini hooks supported. Can use a Gemini API key for extraction instead of subagents. |
+| Impeccable | Medium-high | Ships per-host copies (`.gemini/skills/` included). Detector CLI is portable. Design hooks only on some hosts. |
+| taste-skill | Medium | Skill is portable, but its finish gate runs as a Claude `Stop` hook. On Gemini you run `gate.mjs` by hand. |
+| gstack | Medium | Gemini CLI is "experimental" tier. Its multi-agent review panel is turned off on Gemini. Guard hooks are advisory. Needs Bun. |
+| pstack | Low-medium | Written for Cursor. Claude Code works through an adapter table. No Gemini CLI adapter. |
+| Coolify | n/a | A platform. Reached through its CLI or MCP server from any agent. |
+
+## Subagents
+
+Both Claude Code (`Agent` tool, `.claude/agents/*.md`) and Gemini CLI (`invoke_agent`) can start subagents. Two limits matter:
+
+1. **A subagent runs on its parent's vendor.** Claude Code's `Agent` tool accepts only Claude models, so pstack drops its Gemini panel seat in Claude Code. To get a Gemini opinion from Claude, shell out to the other CLI. gstack does this with `codex exec` and `claude -p`; the same works with `gemini -p`.
+2. **Subagents do not inherit skills or session rules.** pstack starts every brief with "Read worker.md first". Ponytail uses a `SubagentStart` hook to inject its rules.
+
+Subagent patterns found:
+
+| Pattern | Source | What it does |
+|---|---|---|
+| Parallel isolated reviewers | matt `code-review`, impeccable `critique`, gstack review army | Two or more reviewers that never see each other's output, then one synthesis. |
+| Fresh implementer per ticket | matt `implement-spec` | One subagent per ticket in its own worktree, run across the ready frontier, merged by a merger subagent, then reviewed. |
+| Exploration subagent with shared notes | matt `implement-spec`, pstack | One agent explores and writes notes to a file; implementers get file paths instead of pasted context. |
+| Arena | pstack `arena` | N candidates on the same brief, a judge from another vendor scores against a rubric, the best base gets the strongest parts of the others. |
+| Swarm verification | pstack `swarm` | Several verifiers check one result. |
+| Cross-model second opinion | gstack, pstack | A different vendor's model reviews the plan or diff. Measured gain in gstack. |
+| Worker brief | pstack `worker.md` | Rules every subagent reads first: autonomy limits, PR format, what to stop for. |
+| Fallback without subagents | impeccable, graphify | Run the steps in sequence and say the run was degraded. |
+| Recursion limits left to the harness | matt `.out-of-scope` | Skills do not add depth guards. |
