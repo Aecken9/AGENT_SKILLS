@@ -1,0 +1,4 @@
+.agent-work/
+.worktrees/
+.archify/
+graphify-out/

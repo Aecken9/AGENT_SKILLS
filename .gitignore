@@ -1,0 +1,4 @@
+.agent-work/
+.worktrees/
+*.bak-agent-skills
+.DS_Store
