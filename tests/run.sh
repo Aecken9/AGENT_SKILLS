@@ -22,7 +22,7 @@ install_roundtrip() {
   [[ $(ls "$h/.gemini/antigravity-cli/skills" | wc -l | tr -d ' ') == "$n" ]] || { echo "antigravity skills not linked"; return 1; }
   [[ $(grep -c AGENT_SKILLS:BEGIN "$h/.claude/CLAUDE.md") == 1 ]] || { echo "core block missing or duplicated"; return 1; }
   [[ $(grep -o guard.js "$h/.claude/settings.json" | wc -l | tr -d ' ') == 1 ]] || { echo "guard hook missing or duplicated"; return 1; }
-  grep -q '^model: sonnet' "$h/.claude/agents/as-builder.md" || { echo "builder model not set"; return 1; }
+  m=$(awk '$1=="builder:"{print $3}' "$ROOT/config/models.conf"); grep -q "^model: $m$" "$h/.claude/agents/as-builder.md" || { echo "builder model not set"; return 1; }
   HOME=$h "$ROOT/scripts/install.sh" --claude --gemini --antigravity --uninstall >/dev/null || return 1
   [[ -z $(ls "$h/.gemini/antigravity-cli/skills") ]] || { echo "antigravity links left behind"; return 1; }
   [[ $(cat "$h/.claude/CLAUDE.md") == "# keep me" ]] || { echo "uninstall changed user content"; return 1; }

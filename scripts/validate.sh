@@ -38,6 +38,11 @@ for f in "$ROOT"/agents/*.md; do
   grep -qE "^$role:" "$ROOT/config/models.conf" || err "$(basename "$f"): role '$role' not in models.conf"
 done
 
+# every role line is "role: vendor model"
+while IFS= read -r line; do
+  [[ $line =~ ^[a-z]+:\ (claude|gemini)\ [^[:space:]]+$ ]] || err "models.conf: '$line' must be 'role: claude|gemini <model-id>'"
+done < <(grep -E '^[a-z]+:' "$ROOT/config/models.conf")
+
 # every skill the go router names in its playbooks must exist
 for s in $(grep -oE '\*\*[a-z0-9-]+\*\*' "$ROOT/skills/go/SKILL.md" | tr -d '*' | sort -u); do
   [[ -d $ROOT/skills/$s ]] || err "go: names missing skill '$s'"
