@@ -10,14 +10,26 @@ opt() { printf '  --    %s\n' "$*"; }
 
 has() { command -v "$1" >/dev/null 2>&1; }
 
+# Under WSL, Windows tools leak onto PATH (/mnt/c/...). They read Windows config, not ~/.claude here.
+wsl=0; grep -qi microsoft /proc/version 2>/dev/null && wsl=1
+winbin() { [[ $wsl == 1 && $(command -v "$1" 2>/dev/null) == /mnt/* ]]; }
+check_native() { # tool fix
+  winbin "$1" && no "$1 is the Windows install ($(command -v "$1")). It cannot see this WSL setup. Fix: $2"
+}
+
 echo "Agents"
 has claude && ok "claude $(claude --version 2>/dev/null | head -1)" || no "claude CLI: npm i -g @anthropic-ai/claude-code"
 has gemini && ok "gemini $(gemini --version 2>/dev/null | head -1)" || opt "gemini CLI: npm i -g @google/gemini-cli   (only needed for dispatch.sh outside T3 Code)"
 has agy && ok "agy (Antigravity) $(agy --version 2>/dev/null | head -1)" || opt "agy: not on PATH (fine if T3 Code manages Antigravity for you)"
 
+check_native claude "curl -fsSL https://claude.ai/install.sh | bash, then open a new terminal"
+check_native agy "install Antigravity inside WSL"
+
 echo "Required tools"
 has node && ok "node $(node --version)" || no "node 20+: both CLIs and the guard need it"
 has git && ok "git" || no "git"
+check_native npm "install Node inside WSL (nvm install --lts)"
+[[ $wsl == 1 ]] && ok "running in WSL: in T3 Code, pick this distro under Settings > Sharing & access"
 
 echo "Recommended tools (skills fall back without them, with less checking)"
 has playwright-cli && ok "playwright-cli (qa, design-review)" || opt "playwright-cli: npm i -g @playwright/cli@latest   used by qa and design-review to see the UI"
